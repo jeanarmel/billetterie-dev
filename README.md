@@ -6,7 +6,30 @@ Vous construisez, en équipe, l'API back-end d'une plateforme de billetterie d'�
 
 ## Démarrage
 
-> **À rédiger par votre équipe (ticket BIL-101).** Décrivez ici, pas à pas, comment lancer le projet sur une machine neuve. Un autre membre de l'équipe doit pouvoir suivre cette section sans aide.
+**Pre-requis :** Docker Desktop (ou Docker Engine Compose v2) et Git
+Rien d'autres a installer : PHP, Compose, MySQL et Redis tournent dans les conteneurs
+
+```bash
+git clone https://github.com/jeanarmel/billetterie-starter.git billetterie-dev && cd billetterie-dev
+cp .env.example .env
+docker compose up -d    # app, mysql, redis, mailpit
+docker compose exec app composer install
+docker compose exec app php artisan key:generate
+docker compose exec app php artisan migrate --seed  # jeu « small », moins d'une seconde
+```
+
+**Verifications :**
+
+- `docker compose ps` : les 4 services sont `healthy`
+- `http://localhost:8000/up` repond `200`
+- `docker compose exec app composer check` passe (Pint, Larastan, Pest)
+
+**Jeux de Donnees :**
+
+« small » : `docker compose exec app php artisan migrate --seed`
+« full » : `docker compose exec -e SEED_SCALE=full app php artisan migrate:fresh --seed`
+
+**Contribution** : `main` est protégée. Une branche par ticket (`bil-103-liste-evenements`), une pull request relue par un autre membre, `composer check` vert avant fusion.
 
 ## Ce que contient le dépôt
 
