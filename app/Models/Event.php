@@ -6,6 +6,7 @@ use App\Enums\EventCategory;
 use App\Enums\EventStatus;
 use Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,6 +30,22 @@ class Event extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @param  Builder<Event>  $query
+     */
+    public function scopePublished(Builder $query): void
+    {
+        $query->where('status', EventStatus::Published);
+    }
+
+    /**
+     * @param  Builder<Event>  $query
+     */
+    public function scopeUpcoming(Builder $query): void
+    {
+        $query->where('starts_at', '>', now());
     }
 
     public function organizer(): BelongsTo
