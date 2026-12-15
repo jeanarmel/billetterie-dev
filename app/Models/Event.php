@@ -6,6 +6,8 @@ use App\Enums\EventCategory;
 use App\Enums\EventStatus;
 use Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -54,5 +56,23 @@ class Event extends Model
     public function tickets(): HasManyThrough
     {
         return $this->hasManyThrough(Ticket::class, TicketCategory::class);
+    }
+
+    /**
+     * @param  Builder<Event>  $query
+     */
+    #[Scope]
+    protected function published(Builder $query): void
+    {
+        $query->where('status', EventStatus::Published);
+    }
+
+    /**
+     * @param  Builder<Event>  $query
+     */
+    #[Scope]
+    protected function upcoming(Builder $query): void
+    {
+        $query->where('starts_at', '>', now());
     }
 }
