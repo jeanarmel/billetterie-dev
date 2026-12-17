@@ -80,4 +80,57 @@ class Event extends Model
     {
         $query->where('starts_at', '>', now());
     }
+
+    /**
+     * @param  Builder<Event>  $query
+     */
+    #[Scope]
+    protected function inCity(Builder $query, string $city): void
+    {
+        $query->whereHas('venue', fn (Builder $q) => $q->where('city', $city));
+    }
+
+    /**
+     * @param  Builder<Event>  $query
+     */
+    #[Scope]
+    protected function startsAfter(Builder $query, \DateTimeInterface $date): void
+    {
+        $query->where('starts_at', '>=', $date);
+    }
+
+    /**
+     * @param  Builder<Event>  $query
+     */
+    #[Scope]
+    protected function startsBefore(Builder $query, \DateTimeInterface $date): void
+    {
+        $query->where('starts_at', '<=', $date);
+    }
+
+    /**
+     * @param  Builder<Event>  $query
+     */
+    #[Scope]
+    protected function search(Builder $query, string $term): void
+    {
+        $like = '%'.addcslashes($term, '%_\\').'%';
+        $query->where(fn (Builder $q) => $q->where('title', 'like', $like)->orWhere('description', 'like', $like));
+    }
+
+    /**
+     * Au moins une catégorie de billets sous le prix max et/ou avec des places restantes.
+     *
+     * @param  Builder<Event>  $query
+     */
+    #[Scope]
+    protected function withCategoryMatching(Builder $query, ?int $priceMax, bool $available): void
+    {
+        $query->whereHas('ticketCategories', function (Builder $q) use ($priceMax, $available) {
+            $q->when($priceMax !== null, fn (Builder $q) => $q->where('price', '<=', $priceMax))
+                ->when($available, fn (Builder $q) => $q->whereRaw(
+                    'quota > (select count(*) from tickets where tickets.ticket_category_id = ticket_categories.id)'
+                ));
+        });
+    }
 }

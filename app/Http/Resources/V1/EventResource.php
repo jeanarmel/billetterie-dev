@@ -21,6 +21,9 @@ class EventResource extends JsonResource
             'title' => $this->title,
             'category' => $this->category,
             'starts_at' => $this->starts_at->toIso8601String(),
+            'price_from' => $this->whenHas('ticket_categories_min_price', fn ($min) => $min === null
+                ? null
+                : number_format((float) $min, 2, '.', '')),
             'venue' => VenueResource::make($this->whenLoaded('venue')),
             'ticket_categories' => TicketCategoryResource::collection($this->whenLoaded('ticketCategories')),
         ];
