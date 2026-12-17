@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\OpenApi\ProblemResponses;
+use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\OpenApi;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -9,17 +12,11 @@ use Illuminate\Support\Facades\RateLimiter;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         // API_RATE_LIMIT requêtes/min (60 par défaut) par utilisateur authentifié, sinon par IP
@@ -29,5 +26,10 @@ class AppServiceProvider extends ServiceProvider
         // Anti-force brute : 5 tentatives/min par couple e-mail + IP
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
             ->by(mb_strtolower((string) $request->input('email')).'|'.$request->ip()));
+        Scramble::configure()
+            ->withOperationTransformers(ProblemResponses::class)
+            ->withDocumentTransformers(function (OpenApi $openApi) {
+                $openApi->info->description = 'API publique de TicketHub. Erreurs au format Problem Details (RFC 9457, `application/problem+json`).';
+            });
     }
 }

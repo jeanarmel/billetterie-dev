@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Carbon;
 
 /**
+ * @property EventCategory $category
+ * @property EventStatus $status
  * @property Carbon $starts_at
  * @property Carbon|null $ends_at
  */
@@ -87,7 +89,7 @@ class Event extends Model
     #[Scope]
     protected function inCity(Builder $query, string $city): void
     {
-        $query->whereHas('venue', fn (Builder $q) => $q->where('city', $city));
+        $query->whereHas('venue', fn (Builder $venue) => $venue->where('city', $city));
     }
 
     /**
