@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\EventController;
+use App\Http\Controllers\Api\V1\OrganizerEventController;
+use App\Http\Controllers\Api\V1\TokenController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -9,3 +11,14 @@ use Illuminate\Support\Facades\Route;
 */
 Route::get('events', [EventController::class, 'index'])->name('events.index');
 Route::get('events/{event}', [EventController::class, 'show'])->whereNumber('event')->name('events.show');
+
+// Authentification
+Route::post('auth/tokens', [TokenController::class, 'store'])->middleware('throttle:login')->name('auth.tokens.store');
+Route::delete('auth/tokens/current', [TokenController::class, 'destroy'])->middleware('auth:sanctum')->name('auth.tokens.destroy');
+
+// Organisateurs
+Route::middleware(['auth:sanctum', 'abilities:events:write'])->group(function () {
+    Route::post('events', [OrganizerEventController::class, 'store'])->name('events.store');
+    Route::patch('events/{event}', [OrganizerEventController::class, 'update'])->whereNumber('event')->name('events.update');
+    Route::post('events/{event}/publish', [OrganizerEventController::class, 'publish'])->whereNumber('event')->name('events.publish');
+});

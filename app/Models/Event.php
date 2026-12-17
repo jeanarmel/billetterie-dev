@@ -111,30 +111,28 @@ class Event extends Model
     }
 
     /**
-     * Au moins UNE catégorie qui respecte tous les critères à la fois.
+     * @param  Builder<Event>  $query
+     */
+    #[Scope]
+    protected function search(Builder $query, string $term): void
+    {
+        $like = '%'.addcslashes($term, '%_\\').'%';
+        $query->where(fn (Builder $q) => $q->where('title', 'like', $like)->orWhere('description', 'like', $like));
+    }
+
+    /**
+     * Au moins une catégorie de billets sous le prix max et/ou avec des places restantes.
      *
      * @param  Builder<Event>  $query
      */
     #[Scope]
     protected function withCategoryMatching(Builder $query, ?int $priceMax, bool $available): void
     {
-        $query->whereHas('ticketCategories', function (Builder $category) use ($priceMax, $available) {
-            $category
-                ->when($priceMax !== null, fn (Builder $q) => $q->where('price', '<=', $priceMax))
+        $query->whereHas('ticketCategories', function (Builder $q) use ($priceMax, $available) {
+            $q->when($priceMax !== null, fn (Builder $q) => $q->where('price', '<=', $priceMax))
                 ->when($available, fn (Builder $q) => $q->whereRaw(
                     'quota > (select count(*) from tickets where tickets.ticket_category_id = ticket_categories.id)'
                 ));
         });
-    }
-
-    /**
-     * Recherche plein texte (index FULLTEXT sur title, description).
-     *
-     * @param  Builder<Event>  $query
-     */
-    #[Scope]
-    protected function search(Builder $query, string $terms): void
-    {
-        $query->whereFullText(['title', 'description'], $terms);
     }
 }
